@@ -166,6 +166,10 @@ Now add your Django OTP WebAuthn registration snippet into your project. For exa
     {% endcomment %}
     {% render_otp_webauthn_register_scripts %}
 
+.. note::
+
+    A user who already has a confirmed device, including a passkey, must verify with it before registering another passkey. Otherwise, registration fails with a 403 ``user_not_verified`` error. A user's first device needs no verification. For more information, see :ref:`views`.
+
 Update login template for passwordless authentication
 -----------------------------------------------------
 
