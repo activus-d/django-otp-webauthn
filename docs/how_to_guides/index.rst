@@ -25,6 +25,10 @@ Here are what you will find in this section:
 
        Learn how to configure WebAuthn to work across multiple domains. For example, if your main application runs on ``https://example.com`` and you have a localized version on ``https://example.co.uk``.
 
+   .. grid-item-card:: :ref:`Sync signals with the browser <sync-signals>`
+
+       Learn how to tell the browser about changes to a user's details and credentials. For example, after a user deletes a passkey.
+
 .. toctree::
     :maxdepth: 2
     :hidden:
@@ -33,3 +37,4 @@ Here are what you will find in this section:
     Customize helper class <customize_helper_class.rst>
     Customize models <customize_models.rst>
     Configure related origins <configure_related_origins.rst>
+    Sync signals with the browser <sync_signals.rst>
