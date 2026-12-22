@@ -10,10 +10,22 @@ BeginCredentialRegistrationView
 
 ``BeginCredentialRegistrationView`` is responsible for sending the challenge and options for credential registration back to the client. It also sets up the state in the session and requires the user to be logged in.
 
+If the user has any confirmed django-otp device, the user must also be verified with an existing MFA device, so that ``user.is_verified()`` returns ``True``. Otherwise, the view returns a 403 response with the error code ``user_not_verified``. A confirmed passkey counts as a device, and an unconfirmed device doesn't. Users without a confirmed device can register a passkey without verifying first.
+
+This check requires ``django_otp.middleware.OTPMiddleware``, which adds ``user.is_verified()`` to the user. Without ``OTPMiddleware``, the method doesn't exist and the request fails with an ``AttributeError`` instead of a 403 response.
+
+The registration views run this check before ``check_can_register()``. Overriding ``check_can_register()`` doesn't skip it. To change which users must verify, override ``user_is_mfa_enrolled(user)``. By default, it returns ``True`` if the user has any confirmed django-otp device. For more information, see :ref:`customize-views`.
+
+When the options request fails with a JSON response, the registration button's status message shows the ``detail`` text from the response. For ``user_not_verified``, the message is "You must verify your identity first with an existing MFA device before you can register a new passkey." If the response isn't JSON, the status message is "Registration failed. Unable to fetch registration options from server."
+
+.. _completecredentialregistrationview:
+
 CompleteCredentialRegistrationView
 ----------------------------------
 
 ``CompleteCredentialRegistrationView`` receives data from the client about the created credential, validates it, and stores it in the database.
+
+It shares the same checks as ``BeginCredentialRegistrationView``, so it also returns the 403 ``user_not_verified`` error for a user who has a confirmed django-otp device but isn't verified.
 
 If validation fails, it returns an error response to notify the frontend that the registration was unsuccessful. The frontend then informs the browser that the registration was unsuccessful, prompting the removal of the partially registered :term:`passkey <passkey/discoverable credential>`.
 

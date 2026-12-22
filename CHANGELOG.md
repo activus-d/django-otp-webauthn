@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **Security:** registering a new passkey now requires the user to be verified with an existing MFA device if they have any confirmed django-otp device. Otherwise, `BeginCredentialRegistrationView` and `CompleteCredentialRegistrationView` return a 403 error with the code `user_not_verified`. This stops an attacker from bypassing MFA by registering a new credential without verifying. Users without a confirmed device are not affected. The check runs before `check_can_register()`.
+
+### Added
+
+- `django_otp_webauthn.exceptions.NotVerified`, the exception raised when the user must verify first.
+- `django_otp_webauthn.utils.user_has_any_otp_device`, which returns whether a user has any confirmed django-otp device.
+- `RegistrationCeremonyMixin.user_is_mfa_enrolled`, which you can override to change which users must verify before registering a passkey.
+- The registration JavaScript client now shows the error message from the server when the request for registration options fails with a JSON response.
+
 ## [0.11.0a4] - 2026-08-01
 
 ### Added
