@@ -30,7 +30,7 @@ The helper class acts as a wrapper for interacting with the underlying ``py_weba
 
 * Adapt or extend parts of the WebAuthn processes to fit your specific use case.
 
-* Configure options such as :term:`attestation` conveyance preference and :term:`authenticator` attachment to match your application's security policies.
+* Configure options such as :term:`attestation` conveyance preference and :term:`authenticator` attachment to match your application's security policies. To change only the attestation conveyance preference, set ``OTP_WEBAUTHN_ATTESTATION_CONVEYANCE_PREFERENCE``. For more information, see :ref:`attestation-conveyance-preference`.
 
 To learn how to customize the helper class, see :ref:`Customize helper class <customize-helper-class>`.
 
