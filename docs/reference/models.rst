@@ -18,6 +18,14 @@ AbstractWebAuthnCredential
 
 ``AbstractWebAuthnCredential`` subclasses ``django_otp.models.Device``. It stores the :term:`public key` part of a credential.
 
+``AbstractWebAuthnCredential`` provides the following members for identifying the :term:`authenticator` that created a credential. They use the optional ``django_otp_webauthn.contrib.identify`` app. For more information, see :ref:`identify-authenticators`.
+
+* ``identify()``: Look up the credential's AAGUID and return a ``PasskeyDescriptor``, or ``None`` if the authenticator is unknown. It raises ``django.core.exceptions.ImproperlyConfigured`` if ``django_otp_webauthn.contrib.identify`` isn't in ``INSTALLED_APPS``.
+
+* ``inferred_name``: A property that returns the name of the identified authenticator. It returns ``None`` if the identify app isn't in ``INSTALLED_APPS`` or the authenticator is unknown, and doesn't raise an error.
+
+* ``__str__``: If the credential's ``name`` is empty and ``inferred_name`` isn't ``None``, it returns the inferred name followed by the user in parentheses, such as ``Apple Passwords (alice)``. Otherwise, it returns the same value as ``django_otp.models.Device``.
+
 AbstractWebAuthnAttestation
 ---------------------------
 

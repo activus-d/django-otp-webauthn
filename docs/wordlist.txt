@@ -1,3 +1,4 @@
+AAGUID
 AbstractWebAuthnAttestation
 AbstractWebAuthnCredential
 auth

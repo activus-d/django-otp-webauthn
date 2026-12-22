@@ -9,11 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Nothing yet
+- New setting `OTP_WEBAUTHN_ATTESTATION_CONVEYANCE_PREFERENCE` to choose the attestation conveyance preference sent to the browser: `direct`, `indirect`, `enterprise`, or `none` (the default). A new system check, `otp_webauthn.E070`, reports any other value.
+- New optional app `django_otp_webauthn.contrib.identify` that identifies authenticators from the credential AAGUID using the `identify-passkey` package. Install it with `pip install "django-otp-webauthn[identify]"`. It includes the `PasskeyIconsFinder` static files finder, the `AuthenticatorThumbnailMixin` and `AuthenticatorNameMixin` admin classes, and the system checks `otp_webauthn_identify.E001` and `otp_webauthn_identify.E002`. Credential models gain `identify()` and `inferred_name`.
 
 ### Changed
 
-- Nothing yet
+- `WebAuthnHelper.get_attestation_conveyance_preference` now returns the value of the `OTP_WEBAUTHN_ATTESTATION_CONVEYANCE_PREFERENCE` setting instead of always returning `none`.
+- The string representation of a credential without a name now uses the inferred authenticator name, in the form `<inferred name> (<user>)`, when the identify app is installed and the authenticator is known.
 
 ### Fixed
 

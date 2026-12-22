@@ -28,4 +28,26 @@ To customize the WebAuthn helper class, follow these steps:
 
     OTP_WEBAUTHN_HELPER_CLASS = "<your-app>.webauthn_helpers.CustomWebAuthnHelper"
 
+.. _attestation-conveyance-preference:
+
+Set the attestation conveyance preference
+-----------------------------------------
+
+The ``OTP_WEBAUTHN_ATTESTATION_CONVEYANCE_PREFERENCE`` setting tells the browser whether you want to receive :term:`attestation` information from the :term:`authenticator` when a user registers a credential. You don't need to subclass the helper class to change it. The ``get_attestation_conveyance_preference`` method of the helper returns the value of this setting.
+
+The allowed values are ``"direct"``, ``"indirect"``, ``"enterprise"``, and ``"none"``. The default is ``"none"``.
+
+.. code-block:: py
+
+    OTP_WEBAUTHN_ATTESTATION_CONVEYANCE_PREFERENCE = "none"
+
+If you set the value to ``"direct"`` or ``"indirect"``, the browser may ask the user to allow the website to read the make and model of their device. The user can reject the request. In that case, registration still succeeds, but no attestation information is available to you.
+
+Django OTP WebAuthn includes the preference in the registration options it sends to the browser. For the current state of attestation support, see the :ref:`models` reference. For more information about the values, see the `WebAuthn specification <https://www.w3.org/TR/webauthn-3/#enumdef-attestationconveyancepreference>`_.
+
+If the setting has any other value, the ``otp_webauthn.E070`` system check reports an error. Its hint lists the valid values.
+
+Customize more options
+----------------------
+
 For further customization, modify the WebAuthn configuration options passed to the browser. For more information, see the reference docs on :ref:`Helper <helper>`.
