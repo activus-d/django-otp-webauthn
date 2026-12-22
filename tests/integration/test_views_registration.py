@@ -317,3 +317,91 @@ def test_registration_complete__valid_response(api_client, user, credential_mode
 
     # Signaled that user details sync is needed
     assert api_client.session["otp_webauthn_sync_needed"] is True
+
+
+# CREDENTIAL LIMIT TESTS
+
+REGISTRATION_URL_NAMES = [
+    "otp_webauthn:credential-registration-begin",
+    "otp_webauthn:credential-registration-complete",
+]
+
+
+def _login_verified(api_client, credential):
+    api_client.force_login(credential.user)
+    session = api_client.session
+    session[DEVICE_ID_SESSION_KEY] = credential.persistent_id
+    session.save()
+
+
+@pytest.mark.django_db
+def test_registration__no_credential_limit_by_default(api_client, credential):
+    WebAuthnCredentialFactory.create_batch(20, user=credential.user)
+    _login_verified(api_client, credential)
+
+    response = api_client.post(reverse("otp_webauthn:credential-registration-begin"))
+    assert response.status_code == 200, response.json()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("url_name", REGISTRATION_URL_NAMES)
+@pytest.mark.parametrize("limit", [1, 2])
+def test_registration__credential_limit_reached(
+    api_client, credential, settings, url_name, limit
+):
+    settings.OTP_WEBAUTHN_MAX_CREDENTIALS_PER_USER = limit
+    # A user who already has more credentials than the limit is also refused
+    WebAuthnCredentialFactory(user=credential.user)
+    _login_verified(api_client, credential)
+
+    response = api_client.post(reverse(url_name))
+    assert response.status_code == 403, response.json()
+    assert response.json()["code"] == "credential_limit_reached"
+    assert credential.user.webauthncredential_set.count() == 2
+
+
+@pytest.mark.django_db
+def test_registration__below_credential_limit(api_client, credential, settings):
+    settings.OTP_WEBAUTHN_MAX_CREDENTIALS_PER_USER = 2
+    # Credentials of other users don't count
+    WebAuthnCredentialFactory.create_batch(3)
+    _login_verified(api_client, credential)
+
+    response = api_client.post(reverse("otp_webauthn:credential-registration-begin"))
+    assert response.status_code == 200, response.json()
+
+
+@pytest.mark.django_db
+def test_registration__credential_limit_counts_disabled_credentials(
+    api_client, credential, settings
+):
+    settings.OTP_WEBAUTHN_MAX_CREDENTIALS_PER_USER = 2
+    WebAuthnCredentialFactory(user=credential.user, confirmed=False)
+    _login_verified(api_client, credential)
+
+    response = api_client.post(reverse("otp_webauthn:credential-registration-begin"))
+    assert response.status_code == 403, response.json()
+    assert response.json()["code"] == "credential_limit_reached"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("url_name", REGISTRATION_URL_NAMES)
+def test_registration__credential_limit_zero(api_client, user, settings, url_name):
+    settings.OTP_WEBAUTHN_MAX_CREDENTIALS_PER_USER = 0
+    api_client.force_login(user)
+
+    response = api_client.post(reverse(url_name))
+    assert response.status_code == 403, response.json()
+    assert response.json()["code"] == "credential_limit_reached"
+
+
+@pytest.mark.django_db
+def test_registration__unverified_error_comes_before_credential_limit(
+    api_client, credential, settings
+):
+    settings.OTP_WEBAUTHN_MAX_CREDENTIALS_PER_USER = 1
+    api_client.force_login(credential.user)
+
+    response = api_client.post(reverse("otp_webauthn:credential-registration-begin"))
+    assert response.status_code == 403, response.json()
+    assert response.json()["code"] == "user_not_verified"
