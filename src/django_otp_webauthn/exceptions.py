@@ -78,3 +78,9 @@ class NotVerified(OTPWebAuthnApiError):
     status_code = 403
     default_detail = _("User is not verified.")
     default_code = "user_not_verified"
+
+
+class CredentialLimitReached(OTPWebAuthnApiError):
+    status_code = 403
+    default_detail = _("You can't register any more Passkeys for this account.")
+    default_code = "credential_limit_reached"
