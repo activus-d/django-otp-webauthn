@@ -18,6 +18,8 @@ AbstractWebAuthnCredential
 
 ``AbstractWebAuthnCredential`` subclasses ``django_otp.models.Device``. It stores the :term:`public key` part of a credential.
 
+The ``credential_id_base64url`` property returns the credential ID as a ``base64url``-encoded string.
+
 AbstractWebAuthnAttestation
 ---------------------------
 
@@ -44,5 +46,7 @@ You should treat the user handle's value as sensitive information by not exposin
 * ``get_handle_for_user``: Get or create the handle for the given user.
 
 * ``get_user_by_handle``: Look up the user associated with a given handle as bytes. It returns ``None`` if no user is found.
+
+The ``handle_base64url`` property returns the user handle as a ``base64url``-encoded string.
 
 For more information, see the `WebAuthn specification on user handle privacy <https://www.w3.org/TR/webauthn-3/#sctn-user-handle-privacy>`_.
