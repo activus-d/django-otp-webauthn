@@ -35,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The default JavaScript implementation for interacting with the browser api has been updated to use [`@simplewebauthn/browser` v14.0.0](https://github.com/MasterKale/SimpleWebAuthn/releases/tag/v14.0.0)
   - Our implementation switches to using the new `browserSupportsPasskeys()` method in v14 to more robustly detect whether the browser supports features that yield a good user experience
+- `WellKnownWebAuthnView` now returns an HTTP 404 response with the error code `related_origins_not_configured` when no related origins are configured. Before, it returned a 200 response with an empty `origins` list.
+- `WellKnownWebAuthnView` now caches successful responses for 1 hour (`max-age=3600`) instead of 10 minutes.
 
 ### Fixed
 
