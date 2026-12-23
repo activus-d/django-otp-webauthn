@@ -3,7 +3,7 @@ import json
 import pytest
 from bs4 import BeautifulSoup
 from django.shortcuts import resolve_url
-from django.template import Context, Template
+from django.template import Context, Template, TemplateSyntaxError
 from django.urls import reverse
 
 from django_otp_webauthn.templatetags.otp_webauthn import (
@@ -86,7 +86,7 @@ def test_render_otp_webauthn_auth_scripts__allow_passwordless(rf, settings):
     request = rf.get("/")
     context = Context({"request": request})
     template = Template(
-        "{% load otp_webauthn %}{% render_otp_webauthn_auth_scripts username_field_selector=\"input[name='username']\" %}"
+        "{% load otp_webauthn %}{% render_otp_webauthn_auth_scripts login_field_selector=\"input[name='username']\" %}"
     )
     rendered = template.render(context)
 
@@ -101,12 +101,32 @@ def test_render_otp_webauthn_auth_scripts__allow_passwordless(rf, settings):
     assert soup.select_one('script[src$="otp_webauthn_auth.js"]')
 
 
+def test_render_otp_webauthn_auth_scripts__positional_login_field_selector(
+    rf, settings
+):
+    settings.OTP_WEBAUTHN_ALLOW_PASSWORDLESS_LOGIN = True
+    context = Context({"request": rf.get("/")})
+    template = Template(
+        "{% load otp_webauthn %}{% render_otp_webauthn_auth_scripts \"input[name='email']\" %}"
+    )
+    soup = BeautifulSoup(template.render(context), "html.parser")
+    config = json.loads(soup.select_one("script[id=otp_webauthn_config]").text)
+    assert config["autocompleteLoginFieldSelector"] == "input[name='email']"
+
+
+def test_render_otp_webauthn_auth_scripts__old_argument_name():
+    with pytest.raises(TemplateSyntaxError, match="unexpected keyword argument"):
+        Template(
+            "{% load otp_webauthn %}{% render_otp_webauthn_auth_scripts username_field_selector=\"input[name='username']\" %}"
+        )
+
+
 def test_render_otp_webauthn_auth_scripts__no_passwordless(rf, settings):
     settings.OTP_WEBAUTHN_ALLOW_PASSWORDLESS_LOGIN = False
     request = rf.get("/")
     context = Context({"request": request})
     template = Template(
-        "{% load otp_webauthn %}{% render_otp_webauthn_auth_scripts username_field_selector=\"input[name='username']\" %}"
+        "{% load otp_webauthn %}{% render_otp_webauthn_auth_scripts login_field_selector=\"input[name='username']\" %}"
     )
     rendered = template.render(context)
 

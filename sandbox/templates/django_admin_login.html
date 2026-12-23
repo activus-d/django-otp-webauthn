@@ -92,7 +92,7 @@ Modified to add Passkey login support.
         <p>{% translate "Sorry, your browser has no Passkey support" %}</p>
       </template>
 
-      {% render_otp_webauthn_auth_scripts username_field_selector="input[name='username']" %}
+      {% render_otp_webauthn_auth_scripts login_field_selector="input[name='username']" %}
   {# END OF MODIFICATIONS #}
     </form>
 
