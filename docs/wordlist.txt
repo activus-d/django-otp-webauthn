@@ -46,6 +46,7 @@ residentKey
 Stormbase
 subclasses
 subclassing
+TOTP
 untrusted
 WebAuthn
 webauthn

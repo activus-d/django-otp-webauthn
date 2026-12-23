@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - [`PublicKeyCredential.signalCurrentUserDetails` on MDN](https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredential/signalCurrentUserDetails_static)
     - [`PublicKeyCredential.signalAllAcceptedCredentials` on MDN](https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredential/signalAllAcceptedCredentials_static)
 - Added {django_otp_webauthn:setting}`OTP_WEBAUTHN_ATTESTATION_CONVEYANCE_PREFERENCE` to control whether the authenticator should provide attestation information during Passkey registration. It remains `none` by default, but can be set to `direct` or `indirect` to request attestation information.
+- Added the `OTP_WEBAUTHN_MAX_CREDENTIALS_PER_USER` setting to limit how many passkeys a user can have. It defaults to `None` (no limit). When the user's credential count reaches the limit, registration is refused with HTTP 403 and the error code `credential_limit_reached`.
 - Django 6.1 support
 - Python 3.15 support (provisional, pending final release)
 
