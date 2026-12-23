@@ -57,4 +57,7 @@ can use ``HTTP`` for local development:
         "https://app.example.com"
     ]
 
+Until you add at least one origin, ``/.well-known/webauthn`` returns an HTTP 404
+response with the error code ``related_origins_not_configured``.
+
 For more information, see the reference docs on :ref:`WellKnownWebAuthnView <wellknownwebauthnview>`.

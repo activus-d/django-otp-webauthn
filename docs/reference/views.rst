@@ -65,7 +65,21 @@ WellKnownWebAuthnView
 ``WellKnownWebAuthnView`` supports :term:`WebAuthn` across related origins. The
 view permits public access, doesn't require authentication, and accepts only
 ``GET`` requests. It also accepts origins that use ``https`` or ``http://localhost``
-for local development, and caches responses for 10 minutes.
+for local development, and caches successful responses for 1 hour
+(``Cache-Control: public, max-age=3600``).
+
+If no related origins are configured, the view returns an HTTP 404 response
+instead. The JSON body contains a ``detail`` message and the error code
+``related_origins_not_configured``:
+
+.. code-block:: json
+
+    {
+        "detail": "No related origins are configured.",
+        "code": "related_origins_not_configured"
+    }
+
+This 404 response has no ``Cache-Control`` header.
 
 Use cases
 ~~~~~~~~~
@@ -120,6 +134,11 @@ respond with a content type of ``application/json``. The JSON response must
 contain the list of related origins configured in
 :django_otp_webauthn:setting:`OTP_WEBAUTHN_RP_RELATED_ORIGINS` in the
 ``<project>/settings.py`` file.
+
+Until the setting contains at least one origin, the endpoint returns a 404
+response. To change where the view gets its origins, override the
+``get_related_origins()`` method in a subclass. The view uses the list that
+method returns, even when the setting is empty.
 
 Here is an example configuration in the ``<project>/settings.py`` file:
 
