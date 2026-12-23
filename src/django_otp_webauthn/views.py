@@ -386,10 +386,13 @@ class WellKnownWebAuthnView(BaseWebAuthnView):
     def get_related_origins(self):
         return app_settings.OTP_WEBAUTHN_RP_RELATED_ORIGINS
 
-    @method_decorator(cache_control(public=True, max_age=600))
+    @method_decorator(cache_control(public=True, max_age=3600))
     def get(self, *args, **kwargs):
+        origins = self.get_related_origins()
+        if not origins:
+            raise exceptions.RelatedOriginsNotConfigured()
         data = {
             # https://www.w3.org/TR/webauthn-3/#sctn-related-origins
-            "origins": self.get_related_origins(),
+            "origins": origins,
         }
         return JsonResponse(data)

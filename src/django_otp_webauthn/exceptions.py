@@ -78,3 +78,9 @@ class NotVerified(OTPWebAuthnApiError):
     status_code = 403
     default_detail = _("User is not verified.")
     default_code = "user_not_verified"
+
+
+class RelatedOriginsNotConfigured(OTPWebAuthnApiError):
+    status_code = 404
+    default_detail = _("No related origins are configured.")
+    default_code = "related_origins_not_configured"
