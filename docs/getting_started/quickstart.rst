@@ -242,13 +242,13 @@ Now modify your login template to turn on passkey-based login:
         for the default verification implementation.
 
         To make browsers automatically suggest a passkey when you
-        focus the username field, make sure `username_field_selector`
+        focus the username field, make sure `login_field_selector`
         is a valid CSS selector.
 
-        The username_field_selector parameter is only required to
+        The login_field_selector parameter is only required to
         make 'passwordless authentication' work.
         {% endcomment %}
-        {% render_otp_webauthn_auth_scripts username_field_selector="input[name='username']" %}
+        {% render_otp_webauthn_auth_scripts login_field_selector="input[name='username']" %}
     </form>
 
 Migrate your database
