@@ -136,6 +136,8 @@ class AppSettings:
     valid, allowing it to remove the Passkey from the user's device and prevent
     it from being presented as an option in future authentication attempts."""
 
+    OTP_WEBAUTHN_MAX_CREDENTIALS_PER_USER: int | None = None
+
     OTP_WEBAUTHN_CREDENTIAL_MODEL = "django_otp_webauthn.WebAuthnCredential"
     """Format: 'app_label.model_name'. The model to use for webauthn
     credential."""

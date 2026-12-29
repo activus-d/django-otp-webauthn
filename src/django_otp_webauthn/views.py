@@ -94,6 +94,7 @@ class RegistrationCeremonyMixin:
             raise exceptions.NotAuthenticated()
 
         self._check_user_verified(user)
+        self._check_credential_limit(user)
         self.check_can_register()
 
     messages = {
@@ -122,6 +123,13 @@ class RegistrationCeremonyMixin:
         """
         if not user.is_verified() and self.user_is_mfa_enrolled(user):
             raise exceptions.NotVerified(detail=self.messages["user_not_verified"])
+
+    def _check_credential_limit(self, user: AbstractBaseUser) -> None:
+        limit = app_settings.OTP_WEBAUTHN_MAX_CREDENTIALS_PER_USER
+        if limit is None:
+            return
+        if WebAuthnCredential.objects.filter(user=user).count() >= limit:
+            raise exceptions.CredentialLimitReached()
 
     def user_is_mfa_enrolled(self, user: AbstractBaseUser) -> bool:
         """Checks if the user is MFA-enrolled (has any confirmed django_otp devices registered)."""
