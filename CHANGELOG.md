@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The default JavaScript implementation for interacting with the browser api has been updated to use [`@simplewebauthn/browser` v14.0.0](https://github.com/MasterKale/SimpleWebAuthn/releases/tag/v14.0.0)
   - Our implementation switches to using the new `browserSupportsPasskeys()` method in v14 to more robustly detect whether the browser supports features that yield a good user experience
+- `WellKnownWebAuthnView` (the `/.well-known/webauthn` endpoint) now returns HTTP 404 with error code `related_origins_not_configured` and no cache headers when no related origins are configured, instead of HTTP 200 with an empty `origins` list. This happens while `OTP_WEBAUTHN_RP_RELATED_ORIGINS` is empty, which is the default. Successful responses are now cached for one hour instead of ten minutes.
 
 ### Fixed
 
