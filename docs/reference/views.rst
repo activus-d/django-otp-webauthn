@@ -20,6 +20,10 @@ BeginCredentialRegistrationView
 options for credential registration back to the client. It also sets up the state
 in the session and requires the user to be logged in.
 
+When the logged-in user has reached the per-user credential limit, the view
+returns HTTP 403 with error code ``credential_limit_reached``. For details, see
+:ref:`registration-credential-limit`.
+
 CompleteCredentialRegistrationView
 ----------------------------------
 
@@ -30,6 +34,45 @@ If validation fails, it returns an error response to notify the frontend that th
 registration was unsuccessful. The frontend then informs the browser that the
 registration was unsuccessful, prompting the removal of the partially registered
 :term:`passkey <passkey/discoverable credential>`.
+
+When the logged-in user has reached the per-user credential limit, the view
+returns HTTP 403 with error code ``credential_limit_reached`` instead of storing
+the credential. For details, see :ref:`registration-credential-limit`.
+
+.. _registration-credential-limit:
+
+Per-user credential limit
+-------------------------
+
+The :django_otp_webauthn:setting:`OTP_WEBAUTHN_MAX_CREDENTIALS_PER_USER` setting
+caps how many Passkeys one user may register. The limit applies to
+``BeginCredentialRegistrationView`` and ``CompleteCredentialRegistrationView``,
+which both check it for the logged-in user on every request. When the setting is
+``None``, which is the default, no limit is applied.
+
+Only the Passkeys of the logged-in user are counted. Credentials belonging to
+other users don't count, and credentials that are not confirmed count as well.
+When the number of Passkeys is equal to or greater than the limit, the view
+refuses the registration with HTTP 403 and this JSON body:
+
+.. code-block:: json
+
+    {
+        "detail": "You can't register any more Passkeys for this account.",
+        "code": "credential_limit_reached"
+    }
+
+The message in ``detail`` is translated, so it can appear in another language.
+The ``code`` value is always ``credential_limit_reached``. The error is raised as
+``django_otp_webauthn.exceptions.CredentialLimitReached``.
+
+A limit of ``0`` refuses every new registration. Lowering the limit doesn't remove
+or disable Passkeys that a user has already registered, and the setting doesn't
+affect authentication.
+
+The credential limit check runs after the check that an MFA-enrolled user has
+verified their identity, so an unverified user with confirmed django_otp devices
+receives the ``user_not_verified`` error instead.
 
 BeginCredentialAuthenticationView
 ---------------------------------

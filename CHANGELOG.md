@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added {django_otp_webauthn:setting}`OTP_WEBAUTHN_ATTESTATION_CONVEYANCE_PREFERENCE` to control whether the authenticator should provide attestation information during Passkey registration. It remains `none` by default, but can be set to `direct` or `indirect` to request attestation information.
 - Django 6.1 support
 - Python 3.15 support (provisional, pending final release)
+- Added the `OTP_WEBAUTHN_MAX_CREDENTIALS_PER_USER` setting to limit how many Passkeys a single user can register. It defaults to `None`, which applies no limit. When set, the built-in registration views refuse a new registration with HTTP 403 and error code `credential_limit_reached` once the logged-in user has reached the limit.
 
 ### Changed
 

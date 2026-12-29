@@ -23,6 +23,32 @@ Django OTP WebAuthn provides the following built-in views:
 
 * ``CompleteCredentialAuthenticationView``
 
+.. _limit-passkeys-per-user:
+
+Limit Passkeys per user
+-----------------------
+
+To cap how many Passkeys a user may register, use the built-in
+:django_otp_webauthn:setting:`OTP_WEBAUTHN_MAX_CREDENTIALS_PER_USER` setting
+instead of writing a custom view. Set it in your ``<project>/settings.py`` file:
+
+.. code-block:: py
+
+    # settings.py
+    OTP_WEBAUTHN_MAX_CREDENTIALS_PER_USER = 5
+
+When the setting is set, the built-in registration views refuse a new
+registration with HTTP 403 and error code ``credential_limit_reached`` once the
+logged-in user has reached the limit. The default value is ``None``, which
+applies no limit, and a value of ``0`` refuses every new registration. For the
+counting rules and the error response, see
+:ref:`registration-credential-limit`.
+
+The views read the setting on every registration request. Django loads settings
+from your settings file at startup, and the Django documentation states that the
+only place you should assign to settings is in a settings file. Restart the
+application after you change this value.
+
 Create custom views
 -------------------
 
@@ -46,6 +72,14 @@ For example, you can restrict :term:`passkey <passkey/discoverable credential>` 
         # and raise a OTPWebAuthnApiError error
     	if your_function_that_does_something(user)...:
             raise PasskeyRegistrationUnavailableError()
+
+The built-in checks run before ``check_can_register`` and separately from it, so
+overriding ``check_can_register`` doesn't skip them. For a registration request,
+the views check in this order: the user is authenticated, an MFA-enrolled user is
+verified, the per-user credential limit, and then ``check_can_register``. An
+unverified user with confirmed django_otp devices therefore receives the
+``user_not_verified`` error, not ``credential_limit_reached``. The built-in
+credential limit is described in :ref:`limit-passkeys-per-user`.
 
 Register custom views
 ---------------------
