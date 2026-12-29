@@ -40,6 +40,12 @@ Modify your ``<project>/urls.py`` file and add the required URL configuration:
         path(".well-known/webauthn", WellKnownWebAuthnView.as_view()),
     ]
 
+The endpoint returns HTTP 404 with error code ``related_origins_not_configured``
+until :django_otp_webauthn:setting:`OTP_WEBAUTHN_RP_RELATED_ORIGINS` is set to a
+non-empty list. That 404 response isn't cached, so the endpoint starts serving
+your origins once you set the setting and restart your application. For the full
+error response, see :ref:`related-origins-not-configured`.
+
 Add related origins to your Django settings
 -------------------------------------------
 

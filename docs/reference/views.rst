@@ -108,7 +108,11 @@ WellKnownWebAuthnView
 ``WellKnownWebAuthnView`` supports :term:`WebAuthn` across related origins. The
 view permits public access, doesn't require authentication, and accepts only
 ``GET`` requests. It also accepts origins that use ``https`` or ``http://localhost``
-for local development, and caches responses for 10 minutes.
+for local development, and caches successful responses for one hour.
+
+When no related origins are configured, the view returns HTTP 404 with error code
+``related_origins_not_configured``. For details, see
+:ref:`related-origins-not-configured`.
 
 Use cases
 ~~~~~~~~~
@@ -185,6 +189,39 @@ The JSON response will look like this:
             "https://grocery.de",
         ]
     }
+
+.. _related-origins-not-configured:
+
+Related origins not configured
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:django_otp_webauthn:setting:`OTP_WEBAUTHN_RP_RELATED_ORIGINS` is an empty list by
+default. While it is empty, the view refuses the request with HTTP 404 and this
+JSON body:
+
+.. code-block:: json
+
+    {
+        "detail": "No related origins are configured.",
+        "code": "related_origins_not_configured"
+    }
+
+The message in ``detail`` is translated, so it can appear in another language.
+The ``code`` value is always ``related_origins_not_configured``. The error is
+raised as ``django_otp_webauthn.exceptions.RelatedOriginsNotConfigured``.
+
+The view checks the return value of ``get_related_origins()``, which returns
+:django_otp_webauthn:setting:`OTP_WEBAUTHN_RP_RELATED_ORIGINS` by default. A
+subclass that overrides ``get_related_origins()`` and returns at least one origin
+serves that list with HTTP 200, even when the setting is empty.
+
+A successful response carries a ``Cache-Control`` header with ``public`` and
+``max-age=3600``, which allows HTTP caches to reuse it for one hour. The 404
+response has no ``Cache-Control`` header. The view reads the setting for every
+request, but Django loads settings from your settings file at startup, so restart
+your application after you change the value.
+
+The 404 doesn't remove or change the Passkeys that users already registered.
 
 Choosing rpID
 ~~~~~~~~~~~~~
