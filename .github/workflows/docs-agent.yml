@@ -1,0 +1,189 @@
+# The documentation team. Copy to .github/workflows/docs-agent.yml on the watched branch.
+# One push to the branch gives one run. Secrets are in the "docs-agent" environment, which only that branch may use.
+name: Documentation team
+
+on:
+  push:
+    branches: [docs-trial]
+
+permissions: {}
+
+# One run at a time. The others wait, and none is dropped (up to 100).
+concurrency:
+  group: docs-agent
+  queue: max
+
+env:
+  # The Runner always comes from this commit of its own repository, never from the change it documents.
+  RUNNER_COMMIT: a5f2b1961bb23749dd0c8270b61fb206af81e8e7
+  BEFORE: ${{ github.event.before }}
+  AFTER: ${{ github.event.after }}
+  EVENT: ${{ github.run_id }}
+  PAGE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  check:
+    name: Check the setup
+    if: ${{ !github.event.created && !github.event.deleted }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: docs-agent
+    steps:
+      - name: Access to read the Runner
+        id: read
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.DOCS_AGENT_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_AGENT_PRIVATE_KEY }}
+          repositories: docs-agent
+          permission-contents: read
+      - name: Access to the documented repository
+        id: fork
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.DOCS_AGENT_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_AGENT_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/docs-agent
+          ref: ${{ env.RUNNER_COMMIT }}
+          token: ${{ steps.read.outputs.token }}
+          persist-credentials: false
+          path: docs-agent
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Check
+        working-directory: docs-agent
+        env:
+          GH_TOKEN: ${{ steps.fork.outputs.token }}
+          DOCS_APP_SLUG: ${{ steps.fork.outputs.app-slug }}
+        run: python3 -m runner ci check
+
+  agents:
+    name: Coordinator, Writer, Editor
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    environment: docs-agent
+    steps:
+      - name: Access to read the Runner and the records
+        id: read
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.DOCS_AGENT_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_AGENT_PRIVATE_KEY }}
+          repositories: docs-agent,docs-agent-records
+          permission-contents: read
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/docs-agent
+          ref: ${{ env.RUNNER_COMMIT }}
+          token: ${{ steps.read.outputs.token }}
+          persist-credentials: false
+          path: docs-agent
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/docs-agent-records
+          token: ${{ steps.read.outputs.token }}
+          persist-credentials: false
+          path: store
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      # The only step with the model key. It has no access to GitHub beyond what anyone can read.
+      - name: Run the team
+        timeout-minutes: 300
+        working-directory: docs-agent
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          PYTHONUNBUFFERED: "1"
+        run: >-
+          python3 -m runner --home "$RUNNER_TEMP/home" ci work --store ../store
+          --before "$BEFORE" --after "$AFTER" --event "$EVENT"
+      # Asked for only now, because access lasts one hour and a run can take longer.
+      - name: Access to save the records
+        id: save
+        if: always()
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.DOCS_AGENT_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_AGENT_PRIVATE_KEY }}
+          repositories: docs-agent-records
+          permission-contents: write
+      - name: Save the records
+        if: always()
+        working-directory: docs-agent
+        env:
+          GH_TOKEN: ${{ steps.save.outputs.token }}
+        run: python3 -m runner ci save --store ../store --after "$AFTER"
+
+  report:
+    name: Open the pull request, or say why not
+    needs: [check, agents]
+    # Also when the team failed or was cancelled: nothing stops silently.
+    if: ${{ always() && needs.check.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: docs-agent
+    steps:
+      - name: Access to read the Runner
+        id: read
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.DOCS_AGENT_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_AGENT_PRIVATE_KEY }}
+          repositories: docs-agent
+          permission-contents: read
+      - name: Access to the records
+        id: records
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.DOCS_AGENT_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_AGENT_PRIVATE_KEY }}
+          repositories: docs-agent-records
+          permission-contents: write
+      - name: Access to the documented repository
+        id: fork
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.DOCS_AGENT_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_AGENT_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/docs-agent
+          ref: ${{ env.RUNNER_COMMIT }}
+          token: ${{ steps.read.outputs.token }}
+          persist-credentials: false
+          path: docs-agent
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/docs-agent-records
+          token: ${{ steps.records.outputs.token }}
+          persist-credentials: false
+          path: store
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Pull request, decision or issue
+        working-directory: docs-agent
+        env:
+          GH_TOKEN: ${{ steps.fork.outputs.token }}
+          DOCS_APP_SLUG: ${{ steps.fork.outputs.app-slug }}
+        run: >-
+          python3 -m runner --home "$RUNNER_TEMP/home" ci report --store ../store
+          --before "$BEFORE" --after "$AFTER" --event "$EVENT" --page "$PAGE"
+      - name: Save the records
+        if: always()
+        working-directory: docs-agent
+        env:
+          GH_TOKEN: ${{ steps.records.outputs.token }}
+        run: python3 -m runner ci save --store ../store --after "$AFTER"
