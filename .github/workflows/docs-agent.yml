@@ -15,7 +15,7 @@ concurrency:
 
 env:
   # The Runner always comes from this commit of its own repository, never from the change it documents.
-  RUNNER_COMMIT: f84087120ac8305869a69c9433628dc5b7f12f59
+  RUNNER_COMMIT: 65cfec6be736984bb56a0fdda44cc0f90d898263
   BEFORE: ${{ github.event.before }}
   AFTER: ${{ github.event.after }}
   EVENT: ${{ github.run_id }}
