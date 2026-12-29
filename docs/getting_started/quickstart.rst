@@ -81,7 +81,7 @@ your ``<project>/settings.py`` file as follows:
 .. code-block:: py
 
     # The name of the relying party (RP).
-    #This is sometimes shown to the user when they register a passkey.
+    # This is sometimes shown to the user when they register a passkey.
     OTP_WEBAUTHN_RP_NAME = "My Website Inc."
 
     # This is necessary to bind the passkey to a specific domain.
