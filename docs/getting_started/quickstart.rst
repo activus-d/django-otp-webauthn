@@ -254,9 +254,10 @@ Now modify your login template to turn on passkey-based login:
 .. note::
 
     Earlier releases of Django OTP WebAuthn named this argument
-    ``username_field_selector``. A template that still passes
-    ``username_field_selector`` to the tag fails to render with a
-    ``TemplateSyntaxError``.
+    ``username_field_selector``. If one of your own templates still passes
+    ``username_field_selector`` to this tag, rename the argument to
+    ``login_field_selector``. A template that still uses the old name fails to
+    render with a ``TemplateSyntaxError``.
 
     You can also pass the selector as the first argument, without its keyword:
     ``{% render_otp_webauthn_auth_scripts "input[name='username']" %}``.
