@@ -15,7 +15,7 @@ concurrency:
 
 env:
   # The Runner always comes from this commit of its own repository, never from the change it documents.
-  RUNNER_COMMIT: a5f2b1961bb23749dd0c8270b61fb206af81e8e7
+  RUNNER_COMMIT: f84087120ac8305869a69c9433628dc5b7f12f59
   BEFORE: ${{ github.event.before }}
   AFTER: ${{ github.event.after }}
   EVENT: ${{ github.run_id }}
@@ -95,6 +95,22 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
+      # Sends the growing record once a minute, in the background, until this machine ends. Its access is to the
+      # records only and lasts one hour. It is a step of its own, so the step with the model key never gets it.
+      - name: Access to send the record during the run
+        id: live
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.DOCS_AGENT_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_AGENT_PRIVATE_KEY }}
+          repositories: docs-agent-records
+          permission-contents: write
+      - name: Send the record during the run
+        working-directory: docs-agent
+        env:
+          GH_TOKEN: ${{ steps.live.outputs.token }}
+          PYTHONUNBUFFERED: "1"
+        run: nohup python3 -m runner ci watch --store ../store --after "$AFTER" > "$RUNNER_TEMP/watch.log" 2>&1 < /dev/null &
       # The only step with the model key. It has no access to GitHub beyond what anyone can read.
       - name: Run the team
         timeout-minutes: 300
