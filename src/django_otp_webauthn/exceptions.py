@@ -84,3 +84,9 @@ class CredentialLimitReached(OTPWebAuthnApiError):
     status_code = 403
     default_detail = _("You can't register any more Passkeys for this account.")
     default_code = "credential_limit_reached"
+
+
+class RelatedOriginsNotConfigured(OTPWebAuthnApiError):
+    status_code = 404
+    default_detail = _("No related origins are configured.")
+    default_code = "related_origins_not_configured"
