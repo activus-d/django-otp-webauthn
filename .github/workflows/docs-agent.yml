@@ -1,10 +1,18 @@
 # The documentation team. Copy to .github/workflows/docs-agent.yml on the watched branch.
-# One push to the branch gives one run. Secrets are in the "docs-agent" environment, which only that branch may use.
+# One push to the branch gives one run. A review of the bot's pull request gives one more round: docs-agent-review.yml
+# starts it, or a comment that begins with /docs. Both only work while this branch is the default branch. Secrets are in the "docs-agent" environment, which only that branch may use.
 name: Documentation team
 
 on:
   push:
     branches: [docs-trial]
+  # Runs this file from the default branch, never the pull request's version. Nothing is taken from that workflow:
+  # the step "ask" reads the reviews from GitHub and checks who wrote them.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [Documentation review]
+    types: [completed]
+  issue_comment:
+    types: [created]
 
 permissions: {}
 
@@ -15,16 +23,24 @@ concurrency:
 
 env:
   # The Runner always comes from this commit of its own repository, never from the change it documents.
-  RUNNER_COMMIT: 65cfec6be736984bb56a0fdda44cc0f90d898263
-  BEFORE: ${{ github.event.before }}
-  AFTER: ${{ github.event.after }}
+  RUNNER_COMMIT: 8424730b9562c35fd38d54cbcaae2adb8436bdf8
+  BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
+  AFTER: ${{ github.event_name == 'push' && github.event.after || '' }}
   EVENT: ${{ github.run_id }}
   PAGE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
   check:
     name: Check the setup
-    if: ${{ !github.event.created && !github.event.deleted }}
+    # The step "ask" checks again who may ask. This only saves work for comments that can't count.
+    if: >-
+      ${{ (github.event_name == 'push' && !github.event.created && !github.event.deleted)
+      || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+      || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.type == 'User'
+      && startsWith(github.event.comment.body, '/docs')
+      && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)) }}
+    outputs:
+      request: ${{ steps.ask.outputs.request }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: docs-agent
@@ -63,10 +79,38 @@ jobs:
           GH_TOKEN: ${{ steps.fork.outputs.token }}
           DOCS_APP_SLUG: ${{ steps.fork.outputs.app-slug }}
         run: python3 -m runner ci check
+      # Finds the comments. They go to the agents as data, together with the pull request they belong to.
+      - name: Access to read the records
+        if: github.event_name != 'push'
+        id: records
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.DOCS_AGENT_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_AGENT_PRIVATE_KEY }}
+          repositories: docs-agent-records
+          permission-contents: read
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name != 'push'
+        with:
+          repository: ${{ github.repository_owner }}/docs-agent-records
+          token: ${{ steps.records.outputs.token }}
+          persist-credentials: false
+          path: store
+      - name: Find what was asked for
+        if: github.event_name != 'push'
+        id: ask
+        working-directory: docs-agent
+        env:
+          GH_TOKEN: ${{ steps.fork.outputs.token }}
+          DOCS_APP_SLUG: ${{ steps.fork.outputs.app-slug }}
+        run: python3 -m runner ci ask --store ../store
 
   agents:
     name: Coordinator, Writer, Editor
     needs: check
+    if: ${{ github.event_name == 'push' || needs.check.outputs.request != '' }}
+    env:
+      REQUEST: ${{ needs.check.outputs.request }}
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     environment: docs-agent
@@ -142,7 +186,9 @@ jobs:
     name: Open the pull request, or say why not
     needs: [check, agents]
     # Also when the team failed or was cancelled: nothing stops silently.
-    if: ${{ always() && needs.check.result == 'success' }}
+    if: ${{ always() && needs.check.result == 'success' && (github.event_name == 'push' || needs.check.outputs.request != '') }}
+    env:
+      REQUEST: ${{ needs.check.outputs.request }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: docs-agent

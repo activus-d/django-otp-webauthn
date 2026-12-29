@@ -1,0 +1,19 @@
+# Copy to .github/workflows/docs-agent-review.yml, next to docs-agent.yml.
+# GitHub runs this for a review on the pull request's own temporary branch, so it gets no secrets, no permissions and
+# no text. It only tells docs-agent.yml, which runs from the default branch, that there is something to look at.
+name: Documentation review
+
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  tell:
+    name: Tell the documentation team
+    if: ${{ startsWith(github.event.pull_request.head.ref, 'docs-agent/') && github.event.review.user.type == 'User' && github.event.review.state != 'approved' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "The documentation team looks at this review now."
