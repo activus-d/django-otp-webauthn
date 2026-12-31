@@ -2,7 +2,7 @@
 
 This fork of [django-otp-webauthn](https://github.com/Stormbase/django-otp-webauthn) tests a workflow that keeps the documentation up to date. When someone merges code into the `docs-trial` branch, three AI agents decide whether the documentation needs to change. If it does, a bot opens a pull request for a person to review.
 
-This page describes the trial. For the software itself, read [the project's README](../README.md). The trial has sent nothing to the original project.
+[Damilola Oladele](https://damilola-oladele.dev/) runs the trial, which has sent nothing to the original project. For the software itself, read [the project's README](../README.md).
 
 ## What to look at
 
@@ -33,7 +33,7 @@ The following table explains the branches that belong to the trial:
 | `docs-agent/<RUN_ID>` | The agents' work for one pull request |
 | `docs-agent-audit` | Fingerprints that show whether a record was changed. Don't edit this branch |
 
-Each merge of code into `docs-trial` starts a paid run, so please ask before you merge code there.
+Each merge of code into `docs-trial` starts a paid run, so please ask Damilola before you merge code there.
 
 ## Where to find the rest
 
