@@ -242,14 +242,25 @@ Now modify your login template to turn on passkey-based login:
         for the default verification implementation.
 
         To make browsers automatically suggest a passkey when you
-        focus the username field, make sure `username_field_selector`
+        focus the username field, make sure `login_field_selector`
         is a valid CSS selector.
 
-        The username_field_selector parameter is only required to
+        The login_field_selector parameter is only required to
         make 'passwordless authentication' work.
         {% endcomment %}
-        {% render_otp_webauthn_auth_scripts username_field_selector="input[name='username']" %}
+        {% render_otp_webauthn_auth_scripts login_field_selector="input[name='username']" %}
     </form>
+
+.. note::
+
+    Earlier releases of Django OTP WebAuthn named this argument
+    ``username_field_selector``. If one of your own templates still passes
+    ``username_field_selector`` to this tag, rename the argument to
+    ``login_field_selector``. A template that still uses the old name fails to
+    render with a ``TemplateSyntaxError``.
+
+    You can also pass the selector as the first argument, without its keyword:
+    ``{% render_otp_webauthn_auth_scripts "input[name='username']" %}``.
 
 Migrate your database
 ---------------------
